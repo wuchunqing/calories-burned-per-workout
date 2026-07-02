@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calories Burned Per Workout Calculator — ACSM MET Exercise Counter</title>
+  <meta name="description" content="Free calories burned per workout calculator. Estimate kcal for running, HIIT, strength, cycling &amp; 40+ activities using ACSM MET values — inspired by MyFitnessPal, Harvard Health &amp; Compendium of Physical Activities.">
+  <meta name="google-site-verification" content="uz_j2c_UOuyTXyW6W87egnN8gHCyfSqm3kyY_XEx62w" />
+  <meta name="theme-color" content="#EA580C">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --primary:#EA580C;--primary-dark:#C2410C;--primary-light:#FFEDD5;
+      --accent:#0EA5E9;--ink:#9A3412;--muted:#64748B;--line:#E2E8F0;
+      --bg:#FFF7ED;--card:#fff;--radius:16px;
+      --shadow:0 8px 32px rgba(234,88,12,.09);
+      --ok:#059669;--warn:#D97706;--alert:#DC2626;
+    }
+    body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:#1E293B;line-height:1.65;font-size:15px;overflow:hidden}
+    #app-shell{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:2147483647;background:var(--bg);pointer-events:auto}
+    #main-app{position:relative;z-index:100;pointer-events:auto}
+    #calc-zone,#aux-panel{position:relative;pointer-events:auto}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px;position:relative;z-index:100000}
+    .btn-main,.btn-ghost,.btn-add{position:relative;z-index:100001;pointer-events:auto!important;cursor:pointer}
+    .card,.sidebar-card,details,.input,.select,.btn-main,.btn-ghost,summary,label,header,footer,section.hero,.aux-grid,.act-table,.food-grid,.cat-tabs{position:relative;pointer-events:auto!important;touch-action:manipulation}
+    .aux-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+    .aux-grid .sidebar-card{margin:0}
+    .container{max-width:1080px;margin:0 auto;padding:0 20px}
+    header{background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:16px 0;position:sticky;top:0;z-index:50}
+    .logo{font-size:20px;font-weight:800;color:var(--primary);text-decoration:none}
+    .hero{padding:40px 0 22px;text-align:center;background:linear-gradient(165deg,#FFEDD5 0%,#E0F2FE 45%,#FFF7ED 100%)}
+    .hero-badge{display:inline-block;background:var(--primary-light);color:var(--primary-dark);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:6px 14px;border-radius:999px;border:1px solid #FED7AA;margin-bottom:12px}
+    .hero h1{font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.03em;margin-bottom:8px;color:#9A3412}
+    .hero p{max-width:640px;margin:0 auto;color:var(--muted);font-size:15px}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start;margin-bottom:32px;isolation:isolate}
+    #interactive-layer{grid-column:1;display:flex;flex-direction:column;gap:20px;position:relative;z-index:99999;pointer-events:auto;isolation:isolate;transform:translateZ(0)}
+    #interactive-layer *{pointer-events:auto}
+    .layout>aside{grid-column:2;position:relative;z-index:1;overflow:hidden;align-self:start}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px;position:relative;z-index:100;height:auto}
+    .card h2{font-size:18px;font-weight:800;margin-bottom:4px;color:#9A3412}
+    .card .sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px}
+    label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:5px}
+    .input,.select{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:11px;font:inherit;font-size:14px;font-weight:600;background:#fff;outline:none;pointer-events:auto!important;-webkit-user-select:text;user-select:text}
+    .select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%2364748B' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+    .input:focus,.select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(234,88,12,.12)}
+    .hint{font-size:12px;color:var(--muted);padding:11px 12px;background:#F8FAFC;border-radius:10px;border-left:3px solid var(--accent);margin-bottom:16px}
+    .sec-label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--primary-dark);margin:18px 0 10px}
+    .unit-toggle{display:flex;gap:8px;margin-bottom:16px}
+    .unit-btn{flex:1;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted)}
+    .unit-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+    .cat-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+    .cat-tab{padding:7px 12px;border:1.5px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;background:#fff;color:var(--muted)}
+    .cat-tab.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+    .range-wrap{margin-bottom:16px}
+    .range-wrap input[type=range]{width:100%;accent-color:var(--primary);margin-top:6px}
+    .range-val{font-size:13px;font-weight:800;color:var(--primary-dark);margin-top:4px}
+    .workout-list{display:flex;flex-direction:column;gap:8px;margin:12px 0;min-height:0}
+    .workout-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#F8FAFC;border:1px solid var(--line);border-radius:10px;font-size:12px}
+    .workout-item .wi-main{flex:1;font-weight:700}
+    .workout-item .wi-sub{color:var(--muted);font-size:11px;margin-top:2px}
+    .workout-item .wi-cal{font-weight:800;color:var(--primary-dark);white-space:nowrap}
+    .workout-item .wi-rm{background:none;border:none;color:var(--alert);cursor:pointer;font-size:16px;padding:4px;line-height:1}
+    .btn-add{padding:10px 16px;border:1.5px dashed var(--primary);border-radius:10px;background:var(--primary-light);color:var(--primary-dark);font:inherit;font-size:13px;font-weight:700;width:100%;margin-bottom:12px}
+    .btn-main{flex:1;min-width:140px;padding:14px 20px;background:linear-gradient(135deg,#F97316,#EA580C);color:#fff;border:none;border-radius:11px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}
+    .btn-main:hover{filter:brightness(1.05)}
+    .btn-ghost{padding:14px 20px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--muted);touch-action:manipulation}
+    .results{display:none;margin:0;padding:0;border:0;height:0;overflow:hidden}
+    .results.show{display:block;margin-top:24px;padding-top:22px;border-top:1px solid var(--line);height:auto;overflow:visible}
+    .result-hero{text-align:center;color:#fff;border-radius:18px;padding:26px;margin-bottom:16px;background:linear-gradient(145deg,#F97316,#EA580C)}
+    .result-hero.high{background:linear-gradient(145deg,#EF4444,#DC2626)}
+    .result-hero.moderate{background:linear-gradient(145deg,#F97316,#EA580C)}
+    .result-hero.light{background:linear-gradient(145deg,#FBBF24,#D97706)}
+    .result-hero .lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.92}
+    .result-hero .val{font-size:clamp(40px,9vw,64px);font-weight:900;line-height:1;margin:8px 0 4px}
+    .result-hero .sub{font-size:14px;opacity:.9}
+    .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .result-cell{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+    .result-cell .k{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .result-cell .v{font-size:14px;font-weight:800;color:var(--primary-dark)}
+    .act-table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+    .act-table th{text-align:left;font-size:10px;font-weight:800;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--line)}
+    .act-table td{padding:9px 10px;border-bottom:1px solid var(--line);font-weight:600}
+    .act-table td:last-child{text-align:right;font-weight:800;color:var(--primary-dark)}
+    .food-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+    .food-item{padding:12px;background:var(--primary-light);border:1px solid #FED7AA;border-radius:10px;text-align:center;font-size:12px;font-weight:700;color:var(--primary-dark)}
+    .food-item .fi-icon{font-size:20px;margin-bottom:4px}
+    .food-item .fi-val{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+    .prog-list{display:flex;flex-direction:column;gap:8px;margin:16px 0}
+    .prog-item{display:flex;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font-size:13px;align-items:flex-start;background:#F8FAFC}
+    .prog-item .icon{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .prog-item .pt{font-weight:800;margin-bottom:2px}
+    .prog-item .pd{color:var(--muted);font-size:12px;line-height:1.5}
+    .summary-table{width:100%;border-collapse:collapse;font-size:14px}
+    .summary-table td{padding:9px 0;border-bottom:1px solid var(--line)}
+    .summary-table td:first-child{color:var(--muted);font-weight:600;width:52%}
+    .summary-table td:last-child{font-weight:700;text-align:right}
+    .note-box,.tip-box,.warn-box{margin-top:12px;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}
+    .note-box{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E}
+    .tip-box{background:var(--primary-light);border:1px solid #FED7AA;color:var(--primary-dark);font-size:13px}
+    .sidebar{display:flex;flex-direction:column;gap:14px;position:relative;z-index:1;overflow:hidden;pointer-events:none}
+    .sidebar .sidebar-card,.sidebar .sidebar-card *,.sidebar .btn-ghost,.sidebar .ad-sidebar,.sidebar .ad-sidebar iframe{pointer-events:auto}
+    .sidebar-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .sidebar-card h3{font-size:14px;font-weight:800;margin-bottom:10px}
+    .ref-table{width:100%;font-size:12px;border-collapse:collapse}
+    .ref-table td{padding:6px 0;border-bottom:1px dashed var(--line)}
+    .ref-table td:last-child{text-align:right;font-weight:700}
+    details{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+    details[open]{border-color:var(--primary)}
+    summary{padding:13px 16px;font-weight:700;cursor:pointer;list-style:none;font-size:14px}
+    summary::-webkit-details-marker{display:none}
+    details p{padding:0 16px 14px;font-size:13px;color:var(--muted);line-height:1.65}
+    footer{text-align:center;padding:24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);background:#fff}
+    .ad-top,.ad-mid,.ad-sidebar,.ad-bottom{display:flex;justify-content:center;align-items:center;margin:12px auto;overflow:hidden!important;position:relative;z-index:1!important;flex-shrink:0;transform:translateZ(0);isolation:isolate;min-height:50px;pointer-events:none}
+    .ad-top iframe,.ad-mid iframe,.ad-sidebar iframe,.ad-bottom iframe{max-width:100%!important;max-height:100%!important;border:0;display:block;pointer-events:auto!important;position:relative!important;transform:none!important}
+    .ad-top{width:100%;max-width:728px;height:90px!important;max-height:90px!important;min-height:90px}
+    .ad-mid{width:100%;max-width:728px;height:90px!important;max-height:90px!important;min-height:90px;margin:8px auto 24px}
+    .ad-sidebar{width:100%;max-width:300px;height:250px!important;max-height:250px!important;min-height:250px;border-radius:var(--radius);overflow:hidden!important;contain:strict;clip-path:inset(0)}
+    .ad-bottom{width:100%;max-width:320px;height:50px!important;max-height:50px!important;min-height:50px}
+    #ad-popunder{display:none;width:0;height:0;overflow:hidden;position:absolute;left:-9999px}
+    @media(max-width:860px){
+      .layout{grid-template-columns:1fr;grid-template-rows:auto}
+      #interactive-layer,.layout>aside{grid-column:1}
+      .form-grid,.result-grid,.food-grid,.aux-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<script>
+(function(){
+  var AD='.ad-top,.ad-mid,.ad-sidebar,.ad-bottom';
+  function adBox(el){return el&&el.closest&&el.closest(AD);}
+  function isInteractive(el){
+    if(!el||el.nodeType!==1)return false;
+    return!!(el.closest('#interactive-layer,header,footer,section.hero,aside.sidebar .sidebar-card,details'));
+  }
+  function interactiveRect(){
+    var el=document.getElementById('interactive-layer');
+    return el?el.getBoundingClientRect():null;
+  }
+  function hitsInteractive(r){
+    var zr=interactiveRect();
+    if(!zr||!r||!r.width)return false;
+    return!(r.right<zr.left||r.left>zr.right||r.bottom<zr.top||r.top>zr.bottom);
+  }
+  function clampAd(f){
+    var box=f.closest(AD);
+    if(!box)return;
+    f.style.setProperty('position','relative','important');
+    f.style.setProperty('inset','auto','important');
+    f.style.setProperty('top','auto','important');
+    f.style.setProperty('left','auto','important');
+    f.style.setProperty('width','100%','important');
+    f.style.setProperty('height','100%','important');
+    f.style.setProperty('max-width',box.clientWidth+'px','important');
+    f.style.setProperty('max-height',box.clientHeight+'px','important');
+    f.style.setProperty('transform','none','important');
+    f.style.setProperty('display','block','important');
+    f.style.setProperty('visibility','visible','important');
+    f.style.setProperty('opacity','1','important');
+    f.style.removeProperty('pointer-events');
+  }
+  function blockRogue(el){
+    if(!el||el.nodeType!==1||isInteractive(el))return;
+    if(adBox(el)&&el.tagName!=='IFRAME')return;
+    var cs=window.getComputedStyle(el);
+    if(adBox(el)&&el.tagName==='IFRAME'){
+      clampAd(el);
+      var box=el.closest(AD),br=box.getBoundingClientRect(),fr=el.getBoundingClientRect();
+      if(hitsInteractive(fr)&&(fr.left<br.left-6||fr.right>br.right+6)){
+        el.style.setProperty('pointer-events','none','important');
+      }
+      return;
+    }
+    if(cs.position==='fixed'){
+      var fr=el.getBoundingClientRect();
+      if(fr.width>window.innerWidth*0.45||fr.height>window.innerHeight*0.45||hitsInteractive(fr)){
+        el.style.setProperty('pointer-events','none','important');
+        el.style.setProperty('display','none','important');
+      }
+      return;
+    }
+    if((el.tagName==='IFRAME'||cs.position==='absolute')&&hitsInteractive(el)){
+      el.style.setProperty('pointer-events','none','important');
+      if(el.tagName==='IFRAME')el.style.setProperty('display','none','important');
+    }
+  }
+  function scan(){
+    Array.prototype.forEach.call(document.body.children,function(el){
+      if(el.id!=='app-shell'){el.style.pointerEvents='none';}
+    });
+    document.querySelectorAll('iframe').forEach(function(f){
+      if(isInteractive(f))return;
+      if(adBox(f)){clampAd(f);return;}
+      blockRogue(f);
+    });
+    var zr=interactiveRect();
+    if(zr){
+      [[zr.left+zr.width/2,zr.top+45],[zr.left+55,zr.top+zr.height/2]].forEach(function(p){
+        var el=document.elementFromPoint(p[0],p[1]);
+        if(!el||isInteractive(el))return;
+        if(adBox(el))return;
+        blockRogue(el);
+      });
+    }
+  }
+  window.__scanAds=scan;
+  document.addEventListener('DOMContentLoaded',function(){
+    scan();
+    new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+    setInterval(scan,400);
+  });
+})();
+</script>
+<div id="app-shell">
+<header><div class="container"><a href="#" class="logo">Calories Burned Per Workout</a></div></header>
+
+<section class="hero">
+  <div class="container">
+    <span class="hero-badge">ACSM MET · Compendium of Physical Activities</span>
+    <h1>Calories Burned Per Workout</h1>
+    <p>Estimate calories burned for any workout session using validated MET values. Build multi-activity sessions, compare food equivalents, and project weekly burn — inspired by MyFitnessPal, Harvard Health &amp; ACSM guidelines.</p>
+  </div>
+</section>
+
+<div class="container">
+  <div class="ad-top" id="ad-top">
+    <script>atOptions={'key':'b31a21d357a574f5abfe948e08497cc3','format':'iframe','height':90,'width':728,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/b31a21d357a574f5abfe948e08497cc3/invoke.js"></script>
+    <script data-cfasync="false" src="https://adsterra-xxx1.js"></script>
+  </div>
+</div>
+
+<div id="main-app">
+<div class="container">
+  <div class="layout">
+    <div id="interactive-layer">
+    <main class="card">
+      <div id="calc-zone">
+      <h2>Calculate your workout burn</h2>
+      <p class="sub">Select activities, duration, and body weight. Uses the ACSM formula: Calories = MET × weight (kg) × duration (hours). Add multiple exercises for a full session total.</p>
+
+      <div class="unit-toggle">
+        <button type="button" class="unit-btn active" id="unitLbs" onclick="setUnit('lbs');return false;">Pounds (lbs)</button>
+        <button type="button" class="unit-btn" id="unitKg" onclick="setUnit('kg');return false;">Kilograms (kg)</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="bodyWeight">Body weight</label>
+          <input type="number" class="input" id="bodyWeight" min="30" max="400" step="0.5" value="160">
+        </div>
+        <div>
+          <label for="age">Age (optional)</label>
+          <input type="number" class="input" id="age" min="10" max="90" value="30">
+        </div>
+        <div>
+          <label for="gender">Gender</label>
+          <select class="select" id="gender">
+            <option value="male" selected>Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div>
+          <label for="sessionsWeek">Sessions per week (projection)</label>
+          <select class="select" id="sessionsWeek">
+            <option value="1">1× / week</option>
+            <option value="2">2× / week</option>
+            <option value="3" selected>3× / week</option>
+            <option value="4">4× / week</option>
+            <option value="5">5× / week</option>
+            <option value="7">Daily</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sec-label" style="margin-top:0">Add activity to workout</div>
+      <div class="cat-tabs" id="catTabs"></div>
+
+      <div class="form-grid">
+        <div style="grid-column:1/-1">
+          <label for="activity">Activity</label>
+          <select class="select" id="activity"></select>
+        </div>
+        <div>
+          <label for="duration">Duration (minutes)</label>
+          <input type="number" class="input" id="duration" min="1" max="300" value="45">
+        </div>
+        <div>
+          <label for="intensity">Effort level</label>
+          <select class="select" id="intensity">
+            <option value="0.85">Light (−15% MET)</option>
+            <option value="1" selected>Moderate (standard MET)</option>
+            <option value="1.15">Vigorous (+15% MET)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn-add" id="btnAdd" onclick="addActivity();return false;">+ Add to workout session</button>
+
+      <div class="workout-list" id="workoutList">
+        <p style="font-size:12px;color:var(--muted);padding:8px 0" id="emptyMsg">No activities added yet — add at least one exercise below.</p>
+      </div>
+
+      <p class="hint">MET values from the Compendium of Physical Activities (2011 update). Actual burn varies ±10% with fitness, terrain, temperature, and body composition. Wearables may differ — use as a planning estimate.</p>
+
+      <div class="btn-row">
+        <button type="button" class="btn-main" id="btnCalc" onclick="calculate();return false;">Calculate total burn</button>
+        <button type="button" class="btn-ghost" id="btnReset" onclick="resetForm();return false;">Reset</button>
+      </div>
+
+      <div class="results" id="results"></div>
+      </div>
+    </main>
+
+    <div class="aux-grid" id="aux-panel">
+      <div class="sidebar-card">
+        <h3>Quick example</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">160 lb · 30 min run (8 km/h) + 20 min weights → ~420 kcal total session burn.</p>
+        <button type="button" class="btn-ghost" style="width:100%" id="btnExample" onclick="loadExample();return false;">Load combo workout</button>
+      </div>
+      <div class="sidebar-card">
+        <h3>ACSM formula</h3>
+        <p style="font-size:12px;color:var(--muted);line-height:1.7;font-family:monospace;background:#F8FAFC;padding:10px;border-radius:8px">kcal = MET × kg × hours<br><br>Equivalent:<br>(MET × kg × 3.5) ÷ 200 × min</p>
+      </div>
+    </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h3>Top calorie burners</h3>
+        <table class="ref-table">
+          <tr><td>Jump rope</td><td>12.3 MET</td></tr>
+          <tr><td>Running 10 mph</td><td>16.0 MET</td></tr>
+          <tr><td>HIIT / burpees</td><td>8.0 MET</td></tr>
+          <tr><td>Spin / cycling fast</td><td>10.0 MET</td></tr>
+          <tr><td>Swimming laps</td><td>9.8 MET</td></tr>
+          <tr><td>Walking 3.5 mph</td><td>4.3 MET</td></tr>
+        </table>
+      </div>
+      <div class="sidebar-card">
+        <h3>Weight loss context</h3>
+        <ul style="list-style:none;font-size:12px;color:var(--muted);line-height:1.9">
+          <li>· 3,500 kcal ≈ 1 lb fat</li>
+          <li>· 7,700 kcal ≈ 1 kg fat</li>
+          <li>· Diet drives most fat loss</li>
+          <li>· Exercise preserves muscle</li>
+        </ul>
+      </div>
+      <div class="ad-sidebar" id="ad-sidebar">
+        <script>atOptions={'key':'5b2625d96c11d7b599cea160717bc0f6','format':'iframe','height':250,'width':300,'params':{}};</script>
+        <script src="https://www.highperformanceformat.com/5b2625d96c11d7b599cea160717bc0f6/invoke.js"></script>
+      </div>
+    </aside>
+  </div>
+
+  <div class="ad-mid" id="ad-mid">
+    <script data-cfasync="false" src="https://adsterra-xxx2.js"></script>
+  </div>
+
+  <section style="margin-bottom:28px">
+    <h2 style="font-size:18px;font-weight:800;margin-bottom:12px">FAQ</h2>
+    <details>
+      <summary>How are workout calories calculated?</summary>
+      <p>This calculator uses MET (Metabolic Equivalent of Task) values from the Compendium of Physical Activities — the same system used by ACSM, CDC, and Harvard Health. One MET equals resting metabolism. Formula: Calories = MET × body weight (kg) × time (hours).</p>
+    </details>
+    <details>
+      <summary>Do heavier people burn more calories?</summary>
+      <p>Yes — calorie expenditure scales linearly with body mass. Moving a heavier body requires more energy. Fitness level also matters: trained athletes may burn slightly fewer calories at the same pace due to efficiency.</p>
+    </details>
+    <details>
+      <summary>How accurate is this vs my fitness tracker?</summary>
+      <p>MET-based estimates typically fall within ±5–10% for steady-state cardio. Heart-rate watches add individual data but vary by device. Strength training burn is harder to estimate — MET values assume continuous moderate effort.</p>
+    </details>
+    <details>
+      <summary>Does afterburn (EPOC) count?</summary>
+      <p>High-intensity and resistance training elevate metabolism for hours post-workout (EPOC). This calculator shows session burn only. HIIT may add 6–15% extra calories over 24 hours — not included in the base total.</p>
+    </details>
+    <details>
+      <summary>How many calories to lose 1 pound per week?</summary>
+      <p>A 500 kcal/day deficit (3,500 kcal/week) targets ~1 lb fat loss. Exercise contributes, but most deficits come from diet. Combine 3–4 workouts/week with mindful eating for sustainable results.</p>
+    </details>
+  </section>
+</div>
+</div>
+
+<div class="container">
+  <div class="ad-bottom" id="ad-bottom">
+    <script>atOptions={'key':'5a3667e1a909df26029e97d7d01cf2b5','format':'iframe','height':50,'width':320,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/5a3667e1a909df26029e97d7d01cf2b5/invoke.js"></script>
+    <script data-cfasync="false" src="https://adsterra-xxx3.js"></script>
+  </div>
+</div>
+
+<div id="ad-popunder" aria-hidden="true"></div>
+
+<footer>
+  <div class="container">Calories Burned Per Workout — inspired by <a href="https://www.acsm.org" style="color:var(--primary)">ACSM</a>, Harvard Health &amp; MyFitnessPal activity database. Not medical advice.</div>
+</footer>
+</div>
+
+<script>
+function byId(id){return document.getElementById(id);}
+
+var currentUnit='lbs';
+var workoutSession=[];
+var currentCat='cardio';
+
+var CATEGORIES={
+  cardio:'Cardio',strength:'Strength',hiit:'HIIT',sports:'Sports',classes:'Classes',home:'Daily'
+};
+
+var ACTIVITIES=[
+  {id:'walk_slow',cat:'cardio',name:'Walking (2 mph / 3.2 km/h)',met:2.8},
+  {id:'walk_mod',cat:'cardio',name:'Walking (3.5 mph / 5.6 km/h)',met:4.3},
+  {id:'walk_fast',cat:'cardio',name:'Walking (4.5 mph / brisk)',met:6.3},
+  {id:'hike',cat:'cardio',name:'Hiking (cross-country)',met:6.0},
+  {id:'jog',cat:'cardio',name:'Jogging (5 mph / 8 km/h)',met:8.3},
+  {id:'run_mod',cat:'cardio',name:'Running (6 mph / 9.7 km/h)',met:9.8},
+  {id:'run_fast',cat:'cardio',name:'Running (8 mph / 12.9 km/h)',met:11.8},
+  {id:'run_sprint',cat:'cardio',name:'Running (10 mph / sprint)',met:16.0},
+  {id:'cycle_leisure',cat:'cardio',name:'Cycling (leisure, &lt;10 mph)',met:4.0},
+  {id:'cycle_mod',cat:'cardio',name:'Cycling (moderate, 12–14 mph)',met:8.0},
+  {id:'cycle_fast',cat:'cardio',name:'Cycling (vigorous, 14–16 mph)',met:10.0},
+  {id:'spin',cat:'cardio',name:'Spin / indoor cycling (vigorous)',met:10.0},
+  {id:'elliptical',cat:'cardio',name:'Elliptical trainer',met:5.0},
+  {id:'row_mod',cat:'cardio',name:'Rowing machine (moderate)',met:7.0},
+  {id:'row_vig',cat:'cardio',name:'Rowing machine (vigorous)',met:12.0},
+  {id:'swim_leisure',cat:'cardio',name:'Swimming (leisure)',met:6.0},
+  {id:'swim_laps',cat:'cardio',name:'Swimming (laps, moderate)',met:9.8},
+  {id:'swim_fast',cat:'cardio',name:'Swimming (fast laps)',met:10.3},
+  {id:'strength_light',cat:'strength',name:'Weight training (light effort)',met:3.5},
+  {id:'strength_mod',cat:'strength',name:'Weight training (moderate)',met:5.0},
+  {id:'strength_vig',cat:'strength',name:'Weight training (vigorous)',met:6.0},
+  {id:'calisthenics',cat:'strength',name:'Calisthenics (push-ups, pull-ups)',met:8.0},
+  {id:'crossfit',cat:'strength',name:'CrossFit / circuit weights',met:8.0},
+  {id:'hiit_general',cat:'hiit',name:'HIIT (general)',met:8.0},
+  {id:'burpees',cat:'hiit',name:'Burpees / plyometrics',met:10.0},
+  {id:'jump_rope',cat:'hiit',name:'Jump rope (moderate)',met:11.0},
+  {id:'jump_rope_fast',cat:'hiit',name:'Jump rope (fast)',met:12.3},
+  {id:'tabata',cat:'hiit',name:'Tabata / boot camp',met:9.0},
+  {id:'basketball',cat:'sports',name:'Basketball (game)',met:6.5},
+  {id:'soccer',cat:'sports',name:'Soccer (competitive)',met:10.0},
+  {id:'tennis',cat:'sports',name:'Tennis (singles)',met:8.0},
+  {id:'boxing',cat:'sports',name:'Boxing (sparring)',met:9.0},
+  {id:'martial',cat:'sports',name:'Martial arts (moderate)',met:10.3},
+  {id:'golf',cat:'sports',name:'Golf (walking, carrying clubs)',met:4.8},
+  {id:'yoga',cat:'classes',name:'Yoga (Hatha)',met:3.0},
+  {id:'pilates',cat:'classes',name:'Pilates',met:3.5},
+  {id:'zumba',cat:'classes',name:'Zumba / dance aerobics',met:7.3},
+  {id:'aerobics',cat:'classes',name:'Aerobics (low impact)',met:5.0},
+  {id:'aerobics_hi',cat:'classes',name:'Aerobics (high impact)',met:7.3},
+  {id:'stretch',cat:'classes',name:'Stretching / flexibility',met:2.3},
+  {id:'cleaning',cat:'home',name:'House cleaning (moderate)',met:3.5},
+  {id:'garden',cat:'home',name:'Gardening (general)',met:4.0},
+  {id:'stairs',cat:'home',name:'Climbing stairs',met:9.0},
+  {id:'mow',cat:'home',name:'Mowing lawn (power mower)',met:5.5}
+];
+
+var FOOD_EQUIV=[
+  {icon:'🍕',name:'Pizza slice',cal:285},
+  {icon:'🍌',name:'Banana',cal:105},
+  {icon:'🍩',name:'Glazed donut',cal:260},
+  {icon:'🍔',name:'Cheeseburger',cal:354},
+  {icon:'🥑',name:'Avocado',cal:240},
+  {icon:'🍺',name:'Beer (12 oz)',cal:153}
+];
+
+function setUnit(u){
+  if(u===currentUnit)return;
+  var w=parseFloat(byId('bodyWeight').value)||0;
+  if(w>0)byId('bodyWeight').value=u==='kg'?round1(w/2.20462):round1(w*2.20462);
+  currentUnit=u;
+  byId('unitLbs').classList.toggle('active',u==='lbs');
+  byId('unitKg').classList.toggle('active',u==='kg');
+}
+
+function round1(n){return Math.round(n*10)/10;}
+function round0(n){return Math.round(n);}
+
+function getWeightKg(){
+  var w=parseFloat(byId('bodyWeight').value)||0;
+  return currentUnit==='kg'?w:w*0.45359237;
+}
+
+function getActivity(id){
+  for(var i=0;i<ACTIVITIES.length;i++){
+    if(ACTIVITIES[i].id===id)return ACTIVITIES[i];
+  }
+  return null;
+}
+
+function calcBurn(met,durationMin,weightKg,intensityMult){
+  var hours=durationMin/60;
+  var adjMet=met*(intensityMult||1);
+  return adjMet*weightKg*hours;
+}
+
+function buildCatTabs(){
+  var html='';
+  for(var k in CATEGORIES){
+    html+='<button type="button" class="cat-tab'+(k===currentCat?' active':'')+'" data-cat="'+k+'">'+CATEGORIES[k]+'</button>';
+  }
+  byId('catTabs').innerHTML=html;
+  byId('catTabs').querySelectorAll('.cat-tab').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      currentCat=this.getAttribute('data-cat');
+      buildCatTabs();
+      populateActivities();
+    });
+  });
+}
+
+function populateActivities(){
+  var sel=byId('activity');
+  var list=ACTIVITIES.filter(function(a){return a.cat===currentCat;});
+  sel.innerHTML=list.map(function(a){
+    return '<option value="'+a.id+'">'+a.name+' (MET '+a.met+')</option>';
+  }).join('');
+}
+
+function renderWorkoutList(){
+  var list=byId('workoutList');
+  if(workoutSession.length===0){
+    list.innerHTML='<p style="font-size:12px;color:var(--muted);padding:8px 0" id="emptyMsg">No activities added yet — add at least one exercise below.</p>';
+    return;
+  }
+  var wKg=getWeightKg();
+  list.innerHTML=workoutSession.map(function(item,i){
+    var cal=calcBurn(item.met,item.duration,wKg,item.intensity);
+    return '<div class="workout-item"><div><div class="wi-main">'+item.name+'</div><div class="wi-sub">'+item.duration+' min · MET '+(item.met*item.intensity).toFixed(1)+'</div></div><span class="wi-cal">'+round0(cal)+' kcal</span><button type="button" class="wi-rm" onclick="removeActivity('+i+');return false;" aria-label="Remove">×</button></div>';
+  }).join('');
+}
+
+function addActivity(){
+  var actId=byId('activity').value;
+  var act=getActivity(actId);
+  var duration=parseInt(byId('duration').value,10);
+  var intensity=parseFloat(byId('intensity').value);
+  if(!act||isNaN(duration)||duration<=0){alert('Select an activity and valid duration.');return;}
+  workoutSession.push({
+    id:act.id,name:act.name,met:act.met,duration:duration,intensity:intensity
+  });
+  renderWorkoutList();
+}
+
+function removeActivity(idx){
+  workoutSession.splice(idx,1);
+  renderWorkoutList();
+  if(byId('results').classList.contains('show'))calculate();
+}
+
+function foodEquivalent(totalCal){
+  return FOOD_EQUIV.map(function(f){
+    var n=Math.max(0.1,totalCal/f.cal);
+    var label=n>=1?round1(n)+'×':round1(n*100)+'% of 1';
+    return {icon:f.icon,name:f.name,val:label+' '+f.name.toLowerCase()};
+  });
+}
+
+function getIntensityClass(totalCal,duration){
+  var perMin=totalCal/duration;
+  if(perMin>=12)return'high';
+  if(perMin>=7)return'moderate';
+  return'light';
+}
+
+function getTips(totalCal,weekly,sessions){
+  var tips=[];
+  tips.push({title:'Session summary',desc:round0(totalCal)+' kcal burned in this workout. At '+sessions+'× per week ≈ '+round0(weekly)+' kcal/week from exercise alone.'});
+  if(weekly>=3500){
+    tips.push({title:'Fat loss potential',desc:'~'+round0(weekly)+' kcal/week ≈ '+(currentUnit==='lbs'?'1 lb':'0.45 kg')+' fat if diet stays neutral. Most sustainable loss combines diet + activity.'});
+  }else{
+    tips.push({title:'Boost weekly burn',desc:'Add 10–15 min cardio or a second activity to reach 300+ kcal/session for meaningful weekly totals.'});
+  }
+  tips.push({title:'MyFitnessPal tip',desc:'Log this session under "Cardio" or "Strength" — match the activity name for consistent tracking over time.'});
+  tips.push({title:'Recovery fuel',desc:'Post-workout: protein (20–40 g) + carbs if session exceeded 45 min. You don\'t need to "eat back" all burned calories.'});
+  return tips;
+}
+
+function compute(){
+  if(workoutSession.length===0)return{error:'Add at least one activity to your workout session.'};
+  var wKg=getWeightKg();
+  if(wKg<=0)return{error:'Enter a valid body weight.'};
+  var sessions=parseInt(byId('sessionsWeek').value,10)||3;
+  var items=workoutSession.map(function(item){
+    var cal=calcBurn(item.met,item.duration,wKg,item.intensity);
+    return{name:item.name,duration:item.duration,met:item.met*item.intensity,cal:cal};
+  });
+  var totalCal=items.reduce(function(s,i){return s+i.cal;},0);
+  var totalMin=items.reduce(function(s,i){return s+i.duration;},0);
+  return{
+    items,totalCal,totalMin,wKg,
+    perMin:totalCal/totalMin,
+    perHour:totalCal/(totalMin/60),
+    weekly:totalCal*sessions,
+    sessions,
+    intensityClass:getIntensityClass(totalCal,totalMin),
+    foods:foodEquivalent(totalCal),
+    tips:getTips(totalCal,totalCal*sessions,sessions)
+  };
+}
+
+function calculate(){
+  try{
+    var r=compute();
+    var res=byId('results');
+    if(r.error){alert(r.error);return;}
+
+    var actRows=r.items.map(function(item){
+      return '<tr><td>'+item.name+'</td><td>'+item.duration+' min</td><td>'+round0(item.cal)+' kcal</td></tr>';
+    }).join('');
+
+    var foodHtml=r.foods.map(function(f){
+      return '<div class="food-item"><div class="fi-icon">'+f.icon+'</div>'+f.val+'<div class="fi-val">'+f.name+'</div></div>';
+    }).join('');
+
+    var tipsHtml=r.tips.map(function(t,i){
+      return '<div class="prog-item"><span class="icon">'+(i+1)+'</span><div><div class="pt">'+t.title+'</div><div class="pd">'+t.desc+'</div></div></div>';
+    }).join('');
+
+    res.innerHTML=
+      '<div class="result-hero '+r.intensityClass+'"><div class="lbl">Total workout burn</div><div class="val">'+round0(r.totalCal)+'</div><div class="sub">kcal · '+r.totalMin+' min session · '+round1(r.perMin)+' kcal/min</div></div>'+
+      '<div class="result-grid">'+
+        '<div class="result-cell"><div class="k">Per hour</div><div class="v">'+round0(r.perHour)+' kcal</div></div>'+
+        '<div class="result-cell"><div class="k">Weekly ('+r.sessions+'×)</div><div class="v">'+round0(r.weekly)+' kcal</div></div>'+
+        '<div class="result-cell"><div class="k">Body weight</div><div class="v">'+round1(r.wKg)+' kg</div></div>'+
+      '</div>'+
+      '<h3 style="font-size:14px;font-weight:800;margin-bottom:8px">Session breakdown</h3>'+
+      '<table class="act-table"><thead><tr><th>Activity</th><th>Time</th><th>Burn</th></tr></thead><tbody>'+actRows+'</tbody></table>'+
+      '<table class="summary-table" style="margin:16px 0">'+
+        '<tr><td>Total calories</td><td>'+round0(r.totalCal)+' kcal</td></tr>'+
+        '<tr><td>Duration</td><td>'+r.totalMin+' minutes</td></tr>'+
+        '<tr><td>Avg MET (weighted)</td><td>'+round1(r.items.reduce(function(s,i){return s+i.met*i.duration;},0)/r.totalMin)+'</td></tr>'+
+        '<tr><td>Weekly projection</td><td>'+round0(r.weekly)+' kcal</td></tr>'+
+      '</table>'+
+      '<h3 style="font-size:14px;font-weight:800;margin-bottom:8px">Food equivalents (fun reference)</h3>'+
+      '<div class="food-grid">'+foodHtml+'</div>'+
+      '<h3 style="font-size:14px;font-weight:800;margin:16px 0 8px">Insights</h3>'+
+      '<div class="prog-list">'+tipsHtml+'</div>'+
+      '<p class="tip-box"><strong>Harvard Health note:</strong> A 155 lb person burns ~298 kcal in 30 min of vigorous running — your result scales with weight and intensity. Track trends over weeks, not single sessions.</p>'+
+      '<p class="note-box"><strong>Disclaimer:</strong> MET estimates are approximations. Individual metabolism, afterburn (EPOC), and NEAT vary. Not for medical or dietary prescription.</p>'+
+      '<div class="btn-row" style="margin-top:14px"><button type="button" class="btn-ghost" id="btnCopy">Copy summary</button></div>';
+
+    res.classList.add('show');
+    window._lastResult=res.innerText;
+    var copyBtn=byId('btnCopy');
+    if(copyBtn)copyBtn.addEventListener('click',copyResults);
+    res.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(err){
+    console.error(err);
+    alert('Calculation error. Please refresh and try again.');
+  }
+}
+
+function resetForm(){
+  currentUnit='lbs';
+  workoutSession=[];
+  byId('unitLbs').classList.add('active');
+  byId('unitKg').classList.remove('active');
+  byId('bodyWeight').value='160';
+  byId('age').value='30';
+  byId('gender').value='male';
+  byId('sessionsWeek').value='3';
+  byId('duration').value='45';
+  byId('intensity').value='1';
+  currentCat='cardio';
+  buildCatTabs();
+  populateActivities();
+  renderWorkoutList();
+  byId('results').classList.remove('show');
+  byId('results').innerHTML='';
+}
+
+function loadExample(){
+  resetForm();
+  workoutSession=[
+    {id:'run_mod',name:'Running (6 mph / 9.7 km/h)',met:9.8,duration:30,intensity:1},
+    {id:'strength_mod',name:'Weight training (moderate)',met:5.0,duration:20,intensity:1}
+  ];
+  renderWorkoutList();
+  calculate();
+}
+
+function copyResults(){
+  var t=window._lastResult||'';
+  if(!t)return;
+  navigator.clipboard.writeText(t.replace(/\s+/g,' ').trim()).then(function(){alert('Copied!');}).catch(function(){});
+}
+
+function init(){
+  buildCatTabs();
+  populateActivities();
+  renderWorkoutList();
+  byId('btnCalc').addEventListener('click',function(e){e.stopPropagation();calculate();});
+  byId('btnReset').addEventListener('click',function(e){e.stopPropagation();resetForm();});
+  byId('btnExample').addEventListener('click',function(e){e.stopPropagation();loadExample();});
+}
+
+window.calculate=calculate;
+window.resetForm=resetForm;
+window.loadExample=loadExample;
+window.setUnit=setUnit;
+window.addActivity=addActivity;
+window.removeActivity=removeActivity;
+window.copyResults=copyResults;
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+</script>
+</body>
+</html>
